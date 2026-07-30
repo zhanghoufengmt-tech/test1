@@ -98,7 +98,11 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
       saveState({ ...state, drafts: { ...state.drafts, [kind]: fields } });
     }, 300);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      const state = loadState();
+      saveState({ ...state, drafts: { ...state.drafts, [kind]: fields } });
+    };
   }, [fields, kind]);
 
   function updateField(key: string, value: string) {

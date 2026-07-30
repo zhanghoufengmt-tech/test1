@@ -18,6 +18,14 @@ button {
   font: inherit;
 }
 
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1f4f6d;
+  outline-offset: 2px;
+}
+
 .shell {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
@@ -51,7 +59,7 @@ nav {
 }
 
 .nav-button[aria-current="page"] {
-  background: #d65a31;
+  background: #b94725;
   color: #fffdf8;
 }
 
@@ -151,7 +159,7 @@ main h1 {
 }
 
 .primary-button {
-  background: #d65a31;
+  background: #b94725;
   color: #fffdf8;
   justify-self: start;
 }
