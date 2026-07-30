@@ -4,6 +4,19 @@ export type ResizeMode = "contain" | "cover" | "stretch";
 export type ImageFormat = "image/jpeg" | "image/png" | "image/webp";
 export type WorkflowView = TextWorkflowKind | "image-resize" | "history";
 
+export interface ResizeInput {
+  sourceWidth: number;
+  sourceHeight: number;
+  targetWidth: number;
+  targetHeight: number;
+  mode: ResizeMode;
+}
+
+export interface ResizePlan {
+  source: { x: number; y: number; width: number; height: number };
+  destination: { x: number; y: number; width: number; height: number };
+}
+
 export interface TextResult {
   master: string;
   variants: Partial<Record<Platform, string>>;
