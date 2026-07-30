@@ -1,0 +1,95 @@
+:root {
+  color: #332d27;
+  background: #efe9df;
+  font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 2rem 1rem;
+}
+
+.brand {
+  margin: 0 0 2rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+nav {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.nav-button {
+  width: 100%;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+
+.nav-button[aria-current="page"] {
+  background: #d65a31;
+  color: #fffdf8;
+}
+
+main {
+  margin: 1rem;
+  border-radius: 1rem;
+  background: #fffdf8;
+  padding: 2rem;
+}
+
+main h1 {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+  }
+
+  .sidebar {
+    padding: 1rem;
+  }
+
+  .brand {
+    margin-bottom: 1rem;
+  }
+
+  nav {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .nav-button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  main {
+    margin-top: 0;
+  }
+}
