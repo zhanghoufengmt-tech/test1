@@ -46,6 +46,77 @@ describe("localStore", () => {
     expect(loadState()).toEqual(state);
   });
 
+  it("removes image payload references before saving and when loading", () => {
+    const unsafe = {
+      ...entry("unsafe", "2026-07-30T01:00:00.000Z"),
+      input: { subject: "safe", source: "blob:https://app.test/image" },
+      result: {
+        master: "safe result",
+        variants: { chatgpt: "data:image/png;base64,abc" },
+      },
+    };
+
+    saveState({ version: 1, history: [unsafe], drafts: {} });
+
+    expect(localStorage.getItem(storageKey)).not.toContain("blob:");
+    expect(localStorage.getItem(storageKey)).not.toContain("data:image");
+    expect(loadState().history[0]).toEqual({
+      ...unsafe,
+      input: { subject: "safe" },
+      result: { master: "safe result", variants: {} },
+    });
+
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        version: 1,
+        history: [{ ...unsafe, input: { image: "data:image/jpeg;base64,abc" }, result: { master: "blob:https://app.test/image", variants: {} } }],
+        drafts: {},
+      }),
+    );
+    expect(loadState().history[0]).toEqual({
+      id: "unsafe",
+      kind: "image-prompt",
+      title: "Entry unsafe",
+      input: {},
+      createdAt: "2026-07-30T00:00:00.000Z",
+      updatedAt: "2026-07-30T01:00:00.000Z",
+    });
+  });
+
+  it("returns empty state for invalid persisted union values", () => {
+    const invalidStates = [
+      { version: 1, history: [{ ...entry("kind", "2026-07-30T01:00:00.000Z"), kind: "other" }], drafts: {} },
+      { version: 1, history: [], drafts: { unexpected: { field: "value" } } },
+      {
+        version: 1,
+        history: [{ ...entry("result", "2026-07-30T01:00:00.000Z"), result: { master: "safe", variants: { other: "value" } } }],
+        drafts: {},
+      },
+      {
+        version: 1,
+        history: [{ ...entry("resize", "2026-07-30T01:00:00.000Z"), imageSettings: { width: 1, height: 1, mode: "bad", format: "image/png" } }],
+        drafts: {},
+      },
+    ];
+
+    for (const state of invalidStates) {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      expect(loadState()).toEqual(emptyState());
+    }
+  });
+
+  it("sorts by parsed timestamp and rejects malformed timestamps", () => {
+    const chronologicallyLater = entry("later", "2026-07-30T00:30:00-03:00");
+    const chronologicallyEarlier = entry("earlier", "2026-07-30T04:00:00+02:00");
+
+    saveState({ version: 1, history: [chronologicallyEarlier, chronologicallyLater], drafts: {} });
+    expect(loadState().history).toEqual([chronologicallyLater, chronologicallyEarlier]);
+
+    localStorage.setItem(storageKey, JSON.stringify({ version: 1, history: [entry("bad-time", "not-a-date")], drafts: {} }));
+    expect(loadState()).toEqual(emptyState());
+  });
+
   it("replaces an entry with the same id and sorts by most recent update", () => {
     upsertHistory(entry("old", "2026-07-30T01:00:00.000Z"));
     upsertHistory(entry("new", "2026-07-30T03:00:00.000Z"));

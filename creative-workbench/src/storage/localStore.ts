@@ -1,9 +1,14 @@
-import type { HistoryEntry, PersistedState } from "../domain/types";
+import type { HistoryEntry, PersistedState, Platform, TextResult, TextWorkflowKind } from "../domain/types";
 
 export const storageKey = "creative-workbench:v1";
 
 type SaveResult = { ok: true } | { ok: false; message: string };
 type DeleteResult = SaveResult & { snapshot?: HistoryEntry };
+
+const textWorkflowKinds = ["image-prompt", "video-script", "copy-rewrite"] as const;
+const platforms = ["jimeng", "chatgpt", "midjourney"] as const;
+const resizeModes = ["contain", "cover", "stretch"] as const;
+const imageFormats = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export const emptyState = (): PersistedState => ({
   version: 1,
@@ -22,7 +27,9 @@ function isPersistedState(value: unknown): value is PersistedState {
     !!state.drafts &&
     typeof state.drafts === "object" &&
     !Array.isArray(state.drafts) &&
-    Object.values(state.drafts).every(isStringRecord)
+    Object.entries(state.drafts).every(
+      ([kind, draft]) => isTextWorkflowKind(kind) && isStringRecord(draft),
+    )
   );
 }
 
@@ -32,12 +39,59 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
   const entry = value as Partial<HistoryEntry>;
   return (
     typeof entry.id === "string" &&
-    typeof entry.kind === "string" &&
+    isHistoryKind(entry.kind) &&
     typeof entry.title === "string" &&
-    typeof entry.createdAt === "string" &&
-    typeof entry.updatedAt === "string" &&
-    isStringRecord(entry.input)
+    isTimestamp(entry.createdAt) &&
+    isTimestamp(entry.updatedAt) &&
+    isStringRecord(entry.input) &&
+    (entry.result === undefined || isTextResult(entry.result)) &&
+    (entry.imageSettings === undefined || isImageSettings(entry.imageSettings))
   );
+}
+
+function isTextWorkflowKind(value: unknown): value is TextWorkflowKind {
+  return textWorkflowKinds.includes(value as TextWorkflowKind);
+}
+
+function isHistoryKind(value: unknown): value is HistoryEntry["kind"] {
+  return value === "image-resize" || isTextWorkflowKind(value);
+}
+
+function isTextResult(value: unknown): value is TextResult {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+
+  const result = value as Partial<TextResult>;
+  return (
+    typeof result.master === "string" &&
+    !!result.variants &&
+    typeof result.variants === "object" &&
+    !Array.isArray(result.variants) &&
+    Object.entries(result.variants).every(
+      ([platform, content]) => isPlatform(platform) && typeof content === "string",
+    )
+  );
+}
+
+function isPlatform(value: unknown): value is Platform {
+  return platforms.includes(value as Platform);
+}
+
+function isImageSettings(value: unknown): value is NonNullable<HistoryEntry["imageSettings"]> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+
+  const settings = value as Partial<NonNullable<HistoryEntry["imageSettings"]>>;
+  return (
+    typeof settings.width === "number" &&
+    Number.isFinite(settings.width) &&
+    typeof settings.height === "number" &&
+    Number.isFinite(settings.height) &&
+    resizeModes.includes(settings.mode as (typeof resizeModes)[number]) &&
+    imageFormats.includes(settings.format as (typeof imageFormats)[number])
+  );
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
@@ -49,8 +103,43 @@ function isStringRecord(value: unknown): value is Record<string, string> {
   );
 }
 
+function isUnsafeImageReference(value: string) {
+  return /^(blob:|data:image\/)/i.test(value);
+}
+
+function removeUnsafeStrings(record: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(record).filter(([, value]) => !isUnsafeImageReference(value)),
+  );
+}
+
+function sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
+  const result = entry.result && !isUnsafeImageReference(entry.result.master)
+    ? { master: entry.result.master, variants: removeUnsafeStrings(entry.result.variants) }
+    : undefined;
+
+  return {
+    id: entry.id,
+    kind: entry.kind,
+    title: entry.title,
+    input: removeUnsafeStrings(entry.input),
+    ...(result ? { result } : {}),
+    ...(entry.imageSettings ? { imageSettings: entry.imageSettings } : {}),
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+  };
+}
+
 function sortHistory(history: HistoryEntry[]) {
-  return [...history].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  return [...history].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));
+}
+
+function normalizeState(state: PersistedState): PersistedState {
+  return {
+    version: 1,
+    drafts: state.drafts,
+    history: sortHistory(state.history.map(sanitizeHistoryEntry)),
+  };
 }
 
 export function loadState(): PersistedState {
@@ -59,16 +148,14 @@ export function loadState(): PersistedState {
     if (!stored) return emptyState();
 
     const state: unknown = JSON.parse(stored);
-    return isPersistedState(state)
-      ? { ...state, history: sortHistory(state.history) }
-      : emptyState();
+    return isPersistedState(state) ? normalizeState(state) : emptyState();
   } catch {
     return emptyState();
   }
 }
 
 export function saveState(state: PersistedState): SaveResult {
-  const normalized: PersistedState = { ...state, version: 1, history: sortHistory(state.history) };
+  const normalized = normalizeState(state);
 
   try {
     localStorage.setItem(storageKey, JSON.stringify(normalized));
