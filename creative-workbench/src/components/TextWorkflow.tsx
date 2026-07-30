@@ -75,20 +75,22 @@ function inputId(kind: TextWorkflowKind, key: string) {
 
 interface TextWorkflowProps {
   kind: TextWorkflowKind;
+  initialEntry?: HistoryEntry;
 }
 
-export default function TextWorkflow({ kind }: TextWorkflowProps) {
+export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) {
   const config = workflowConfigs[kind];
-  const [fields, setFields] = useState<Record<string, string>>(() => loadState().drafts[kind] ?? {});
-  const [entry, setEntry] = useState<HistoryEntry | null>(null);
+  const reopenedEntry = initialEntry?.kind === kind ? initialEntry : null;
+  const [fields, setFields] = useState<Record<string, string>>(() => reopenedEntry?.input ?? loadState().drafts[kind] ?? {});
+  const [entry, setEntry] = useState<HistoryEntry | null>(reopenedEntry);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setFields(loadState().drafts[kind] ?? {});
-    setEntry(null);
+    setFields(reopenedEntry?.input ?? loadState().drafts[kind] ?? {});
+    setEntry(reopenedEntry);
     setError(null);
-  }, [kind]);
+  }, [initialEntry, kind, reopenedEntry]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

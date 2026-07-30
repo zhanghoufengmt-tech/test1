@@ -191,6 +191,92 @@ main h1 {
   width: fit-content;
 }
 
+.history {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.history-filters,
+.history-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.history-filters {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.history-filters label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.history-filters input,
+.history-filters select {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.65rem;
+}
+
+.history-entry {
+  align-items: center;
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.history-entry h2,
+.history-entry p {
+  margin: 0;
+}
+
+.history-entry p {
+  color: #71695f;
+  margin-top: 0.35rem;
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.history-actions button,
+.history-undo button {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  background: #fffdf8;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+}
+
+.history-undo {
+  background: #3f6b4a;
+  border-radius: 0.5rem;
+  color: #fff;
+  margin: 0;
+  padding: 0.65rem 1rem;
+}
+
+.history-undo button {
+  margin-left: 0.5rem;
+}
+
+dialog {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.75rem;
+  color: inherit;
+  max-width: 360px;
+}
+
 @media (max-width: 760px) {
   .shell {
     display: block;

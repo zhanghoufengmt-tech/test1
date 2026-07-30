@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { calculateResizePlan, validateResizeInput } from "../domain/imageResize";
-import type { ImageFormat, ResizeMode } from "../domain/types";
+import type { HistoryEntry, ImageFormat, ResizeMode } from "../domain/types";
 import { upsertHistory } from "../storage/localStore";
 
 const acceptedTypes: ImageFormat[] = ["image/jpeg", "image/png", "image/webp"];
@@ -18,15 +18,20 @@ const extensions: Record<ImageFormat, string> = {
   "image/webp": "webp",
 };
 
-export default function ImageResize() {
+interface ImageResizeProps {
+  initialEntry?: HistoryEntry;
+}
+
+export default function ImageResize({ initialEntry }: ImageResizeProps) {
+  const reopenedSettings = initialEntry?.kind === "image-resize" ? initialEntry.imageSettings : undefined;
   const sourceUrl = useRef<string | null>(null);
   const sourceImage = useRef<HTMLImageElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [sourceSize, setSourceSize] = useState<{ width: number; height: number } | null>(null);
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
-  const [mode, setMode] = useState<ResizeMode>("contain");
-  const [format, setFormat] = useState<ImageFormat>("image/jpeg");
+  const [width, setWidth] = useState(() => String(reopenedSettings?.width ?? ""));
+  const [height, setHeight] = useState(() => String(reopenedSettings?.height ?? ""));
+  const [mode, setMode] = useState<ResizeMode>(() => reopenedSettings?.mode ?? "contain");
+  const [format, setFormat] = useState<ImageFormat>(() => reopenedSettings?.format ?? "image/jpeg");
   const [background, setBackground] = useState<"white" | "transparent">("white");
   const [error, setError] = useState<string | null>(null);
 

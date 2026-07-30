@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { HistoryEntry } from "../domain/types";
 import { storageKey } from "../storage/localStore";
 import ImageResize from "./ImageResize";
 
@@ -134,6 +135,25 @@ describe("ImageResize", () => {
     await user.selectOptions(screen.getByLabelText("适配方式"), "cover");
 
     expect(screen.getByLabelText("适配方式")).toHaveValue("cover");
+  });
+
+  it("restores resize settings from a reopened history entry", () => {
+    const entry: HistoryEntry = {
+      id: "resize-history",
+      kind: "image-resize",
+      title: "Saved resize",
+      input: { sourceWidth: "1600", sourceHeight: "900" },
+      imageSettings: { width: 1080, height: 1920, mode: "cover", format: "image/webp" },
+      createdAt: "2026-07-30T08:00:00.000Z",
+      updatedAt: "2026-07-30T08:00:00.000Z",
+    };
+
+    render(<ImageResize initialEntry={entry} />);
+
+    expect(screen.getByLabelText("宽度")).toHaveValue(1080);
+    expect(screen.getByLabelText("高度")).toHaveValue(1920);
+    expect(screen.getByLabelText("适配方式")).toHaveValue("cover");
+    expect(screen.getByLabelText("导出格式")).toHaveValue("image/webp");
   });
 
   it("changes a transparent contain background to white for JPEG export", async () => {
