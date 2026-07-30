@@ -135,9 +135,15 @@ function sortHistory(history: HistoryEntry[]) {
 }
 
 function normalizeState(state: PersistedState): PersistedState {
+  const drafts: PersistedState["drafts"] = {};
+  for (const kind of textWorkflowKinds) {
+    const draft = state.drafts[kind];
+    if (draft) drafts[kind] = removeUnsafeStrings(draft);
+  }
+
   return {
     version: 1,
-    drafts: state.drafts,
+    drafts,
     history: sortHistory(state.history.map(sanitizeHistoryEntry)),
   };
 }

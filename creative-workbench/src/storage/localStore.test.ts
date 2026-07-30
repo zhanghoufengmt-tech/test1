@@ -84,6 +84,24 @@ describe("localStore", () => {
     });
   });
 
+  it("removes image payload references from drafts while preserving safe draft fields", () => {
+    saveState({
+      version: 1,
+      history: [],
+      drafts: {
+        "image-prompt": {
+          subject: "safe subject",
+          source: "blob:https://app.test/image",
+          preview: "data:image/png;base64,abc",
+        },
+      },
+    });
+
+    expect(localStorage.getItem(storageKey)).not.toContain("blob:");
+    expect(localStorage.getItem(storageKey)).not.toContain("data:image");
+    expect(loadState().drafts).toEqual({ "image-prompt": { subject: "safe subject" } });
+  });
+
   it("returns empty state for invalid persisted union values", () => {
     const invalidStates = [
       { version: 1, history: [{ ...entry("kind", "2026-07-30T01:00:00.000Z"), kind: "other" }], drafts: {} },
