@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ImageResize from "./components/ImageResize";
 import Shell, { type View } from "./components/Shell";
 import TextWorkflow from "./components/TextWorkflow";
 
@@ -12,6 +13,7 @@ export default function App() {
   return (
     <Shell activeView={activeView} onViewChange={setActiveView}>
       {isTextWorkflow(activeView) ? <TextWorkflow kind={activeView} /> : null}
+      {activeView === "image-resize" ? <ImageResize /> : null}
     </Shell>
   );
 }

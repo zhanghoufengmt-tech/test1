@@ -73,6 +73,46 @@ main h1 {
   max-width: 860px;
 }
 
+.image-resize {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.input-hint {
+  color: #71695f;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.image-preview {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  max-height: 360px;
+  max-width: 100%;
+}
+
+.resize-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.resize-presets button {
+  background: #fffdf8;
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+}
+
+.resize-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
 .workflow-fields {
   display: grid;
   gap: 1rem;
