@@ -5,12 +5,17 @@ import { storageKey } from "../storage/localStore";
 import ImageResize from "./ImageResize";
 
 const sourceUrl = "blob:https://app.test/source-image";
+const imageConstructor = vi.fn();
 
 class MockImage {
   naturalWidth = 1600;
   naturalHeight = 900;
   onerror: ((event: Event) => void) | null = null;
   onload: ((event: Event) => void) | null = null;
+
+  constructor() {
+    imageConstructor();
+  }
 
   set src(_value: string) {
     queueMicrotask(() => this.onload?.(new Event("load")));
@@ -21,30 +26,39 @@ function imageFile(name = "source-image.png", type = "image/png") {
   return new File(["image"], name, { type });
 }
 
+function oversizedImageFile() {
+  const file = imageFile();
+  Object.defineProperty(file, "size", { value: 25 * 1024 * 1024 + 1 });
+  return file;
+}
+
 describe("ImageResize", () => {
   const createObjectURL = vi.fn();
   const revokeObjectURL = vi.fn();
   const drawImage = vi.fn();
   const fillRect = vi.fn();
   const toBlob = vi.fn();
+  const canvasContext = {
+    drawImage,
+    fillRect,
+    fillStyle: "",
+  } as unknown as CanvasRenderingContext2D;
 
   beforeEach(() => {
     localStorage.clear();
     createObjectURL.mockReset().mockReturnValueOnce(sourceUrl).mockReturnValue("blob:https://app.test/download");
     revokeObjectURL.mockReset();
+    imageConstructor.mockReset();
     drawImage.mockReset();
     fillRect.mockReset();
     toBlob.mockReset().mockImplementation((callback: BlobCallback, type?: string) => {
       callback(new Blob(["resized"], { type }));
     });
+    canvasContext.fillStyle = "";
     vi.stubGlobal("Image", MockImage);
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
     vi.stubGlobal("crypto", { randomUUID: () => "resize-entry" });
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      drawImage,
-      fillRect,
-      fillStyle: "",
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(canvasContext);
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(toBlob);
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
   });
@@ -64,6 +78,39 @@ describe("ImageResize", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("仅支持 JPG、PNG 或 WebP 图片");
     expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized image before creating an object URL or decoding", () => {
+    render(<ImageResize />);
+
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [oversizedImageFile()] } });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("图片大小不能超过 25 MB");
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(imageConstructor).not.toHaveBeenCalled();
+  });
+
+  it("revokes the previous preview URL when replacing an image", async () => {
+    const firstUrl = "blob:https://app.test/first";
+    const secondUrl = "blob:https://app.test/second";
+    createObjectURL.mockReset().mockReturnValueOnce(firstUrl).mockReturnValueOnce(secondUrl);
+    render(<ImageResize />);
+    const input = screen.getByLabelText("选择图片");
+    fireEvent.change(input, { target: { files: [imageFile("first.png")] } });
+    await screen.findByAltText("图片预览");
+    fireEvent.change(input, { target: { files: [imageFile("second.png")] } });
+
+    await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith(firstUrl));
+  });
+
+  it("revokes the current preview URL when unmounted", async () => {
+    const { unmount } = render(<ImageResize />);
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [imageFile()] } });
+    await screen.findByAltText("图片预览");
+
+    unmount();
+
+    expect(revokeObjectURL).toHaveBeenCalledWith(sourceUrl);
   });
 
   it("shows feedback when the requested width is invalid", async () => {
@@ -87,6 +134,23 @@ describe("ImageResize", () => {
     await user.selectOptions(screen.getByLabelText("适配方式"), "cover");
 
     expect(screen.getByLabelText("适配方式")).toHaveValue("cover");
+  });
+
+  it("changes a transparent contain background to white for JPEG export", async () => {
+    const user = userEvent.setup();
+    render(<ImageResize />);
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [imageFile()] } });
+    await screen.findByAltText("图片预览");
+    await user.selectOptions(screen.getByLabelText("导出格式"), "image/png");
+    await user.selectOptions(screen.getByLabelText("留白背景"), "transparent");
+    await user.selectOptions(screen.getByLabelText("导出格式"), "image/jpeg");
+
+    expect(screen.getByLabelText("留白背景")).toHaveValue("white");
+    expect(screen.getByRole("option", { name: "透明" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "导出图片" }));
+
+    await waitFor(() => expect(toBlob).toHaveBeenCalled());
+    expect(canvasContext.fillStyle).toBe("#ffffff");
   });
 
   it("exports using the selected MIME type without persisting the source file or object URL", async () => {

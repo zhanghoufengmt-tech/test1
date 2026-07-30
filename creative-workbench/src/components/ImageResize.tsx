@@ -40,6 +40,11 @@ export default function ImageResize() {
     setError(null);
   }
 
+  function updateFormat(nextFormat: ImageFormat) {
+    setFormat(nextFormat);
+    if (nextFormat === "image/jpeg") setBackground("white");
+  }
+
   function handleFile(file: File | undefined) {
     if (!file) return;
 
@@ -107,7 +112,8 @@ export default function ImageResize() {
     }
 
     if (mode === "contain") {
-      context.fillStyle = background === "white" ? "#ffffff" : "transparent";
+      const exportBackground = format === "image/jpeg" ? "white" : background;
+      context.fillStyle = exportBackground === "white" ? "#ffffff" : "transparent";
       context.fillRect(0, 0, canvas.width, canvas.height);
     }
     context.drawImage(
@@ -198,7 +204,7 @@ export default function ImageResize() {
         </div>
         <div className="field">
           <label htmlFor="resize-format">导出格式</label>
-          <select id="resize-format" onChange={(event) => setFormat(event.target.value as ImageFormat)} value={format}>
+          <select id="resize-format" onChange={(event) => updateFormat(event.target.value as ImageFormat)} value={format}>
             <option value="image/jpeg">JPG</option>
             <option value="image/png">PNG</option>
             <option value="image/webp">WebP</option>
@@ -206,10 +212,11 @@ export default function ImageResize() {
         </div>
         <div className="field">
           <label htmlFor="resize-background">留白背景</label>
-          <select id="resize-background" onChange={(event) => setBackground(event.target.value as "white" | "transparent")} value={background}>
+          <select aria-describedby={format === "image/jpeg" ? "resize-background-note" : undefined} id="resize-background" onChange={(event) => setBackground(event.target.value as "white" | "transparent")} value={background}>
             <option value="white">白色</option>
-            <option value="transparent">透明</option>
+            <option disabled={format === "image/jpeg"} value="transparent">透明</option>
           </select>
+          {format === "image/jpeg" ? <p className="input-hint" id="resize-background-note">JPG 不支持透明背景，将使用白色。</p> : null}
         </div>
       </div>
 
