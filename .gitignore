@@ -1,0 +1,4 @@
+.worktrees/
+.superpowers/
+creative-workbench/node_modules/
+creative-workbench/dist/
