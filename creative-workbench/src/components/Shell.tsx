@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export const navigationItems = [
   { id: "image-prompt", label: "图片提示词" },
   { id: "video-script", label: "短视频脚本" },
@@ -10,10 +12,11 @@ export type View = (typeof navigationItems)[number]["id"];
 
 interface ShellProps {
   activeView: View;
+  children?: ReactNode;
   onViewChange: (view: View) => void;
 }
 
-export default function Shell({ activeView, onViewChange }: ShellProps) {
+export default function Shell({ activeView, children, onViewChange }: ShellProps) {
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -34,6 +37,7 @@ export default function Shell({ activeView, onViewChange }: ShellProps) {
       </aside>
       <main>
         <h1>{navigationItems.find((item) => item.id === activeView)?.label}</h1>
+        {children}
       </main>
     </div>
   );

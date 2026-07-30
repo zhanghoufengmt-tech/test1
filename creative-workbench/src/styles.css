@@ -66,6 +66,91 @@ main h1 {
   margin: 0;
 }
 
+.text-workflow {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.workflow-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field input,
+.field select,
+.field textarea,
+.result-card textarea {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.65rem;
+}
+
+.field textarea,
+.result-card textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.primary-button,
+.platform-actions button,
+.result-card button {
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0.65rem 1rem;
+}
+
+.primary-button {
+  background: #d65a31;
+  color: #fffdf8;
+  justify-self: start;
+}
+
+.form-error {
+  color: #ad2d18;
+  margin: 0;
+}
+
+.workflow-results {
+  display: grid;
+  gap: 1rem;
+}
+
+.result-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.result-card h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.status-toast {
+  background: #3f6b4a;
+  border-radius: 0.5rem;
+  color: #fff;
+  margin: 0;
+  padding: 0.65rem 1rem;
+  width: fit-content;
+}
+
 @media (max-width: 760px) {
   .shell {
     display: block;
