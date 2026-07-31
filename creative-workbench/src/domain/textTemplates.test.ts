@@ -63,32 +63,32 @@ it.each(["jimeng", "chatgpt", "midjourney"] as const)(
 );
 
 it.each(["jimeng", "chatgpt"] as const)(
-  "converts a video-script master for %s without generating the video",
+  "produces direct video-script output for %s",
   (platform) => {
     const result = convertForPlatform("主题：周末咖啡店探店", platform, "video-script");
 
     expect(result).toContain("周末咖啡店探店");
-    expect(result).toContain("提示词");
+    expect(result).toContain(platform === "jimeng" ? "创作指令" : "任务背景");
   },
 );
 
 it.each(["jimeng", "chatgpt"] as const)(
-  "converts a copy-rewrite master for %s without executing the rewrite",
+  "produces direct copy-rewrite output for %s",
   (platform) => {
     const result = convertForPlatform("原文：咖啡豆香气浓郁", platform, "copy-rewrite");
 
     expect(result).toContain("咖啡豆香气浓郁");
-    expect(result).toContain("提示词");
+    expect(result).toContain(platform === "jimeng" ? "创作指令" : "任务背景");
   },
 );
 
 it.each(["video-script", "copy-rewrite"] as const)(
-  "returns a visual-reference prompt when Midjourney cannot execute %s",
+  "returns a direct Midjourney prompt for %s",
   (kind) => {
     const result = convertForPlatform("主题：周末咖啡店探店", "midjourney", kind);
 
-    expect(result).toContain("不适合执行完整");
-    expect(result).toContain("visual reference");
+    expect(result).toContain("theme:");
+    expect(result).toContain("--ar");
   },
 );
 

@@ -189,4 +189,55 @@ describe("ImageResize", () => {
       history: [{ kind: "image-resize", imageSettings: { format: "image/webp" } }],
     });
   });
+
+  it("keeps reopened target settings after selecting a replacement source image", async () => {
+    const entry: HistoryEntry = {
+      id: "resize-history",
+      kind: "image-resize",
+      title: "Saved resize",
+      input: { sourceWidth: "800", sourceHeight: "800" },
+      imageSettings: { width: 1080, height: 1920, mode: "cover", format: "image/webp" },
+      createdAt: "2026-07-30T08:00:00.000Z",
+      updatedAt: "2026-07-30T08:00:00.000Z",
+    };
+    render(<ImageResize initialEntry={entry} />);
+
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [imageFile()] } });
+    await screen.findByAltText("图片预览");
+
+    expect(screen.getByLabelText("宽度")).toHaveValue(1080);
+    expect(screen.getByLabelText("高度")).toHaveValue(1920);
+    expect(screen.getByLabelText("适配方式")).toHaveValue("cover");
+    expect(screen.getByLabelText("导出格式")).toHaveValue("image/webp");
+  });
+
+  it.each(["cover", "stretch"] as const)("fills the full JPEG canvas white for %s", async (mode) => {
+    const user = userEvent.setup();
+    render(<ImageResize />);
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [imageFile()] } });
+    await screen.findByAltText("图片预览");
+    await user.selectOptions(screen.getByLabelText("适配方式"), mode);
+    fillRect.mockClear();
+
+    await user.click(screen.getByRole("button", { name: "导出图片" }));
+
+    await waitFor(() => expect(toBlob).toHaveBeenCalled());
+    expect(canvasContext.fillStyle).toBe("#ffffff");
+    expect(fillRect).toHaveBeenCalledWith(0, 0, 1600, 900);
+  });
+
+  it("downloads a valid export even when saving its history entry fails", async () => {
+    const user = userEvent.setup();
+    const download = vi.spyOn(HTMLAnchorElement.prototype, "click");
+    render(<ImageResize />);
+    fireEvent.change(screen.getByLabelText("选择图片"), { target: { files: [imageFile()] } });
+    await screen.findByAltText("图片预览");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+
+    await user.click(screen.getByRole("button", { name: "导出图片" }));
+
+    await waitFor(() => expect(toBlob).toHaveBeenCalled());
+    expect(download).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert")).toHaveTextContent("历史记录无法保存");
+  });
 });

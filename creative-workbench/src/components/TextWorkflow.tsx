@@ -52,9 +52,10 @@ const workflowConfigs: Record<TextWorkflowKind, WorkflowConfig> = {
         required: true,
         options: [
           { label: "请选择", value: "" },
-          { label: "简洁", value: "concise" },
-          { label: "种草", value: "engaging" },
-          { label: "专业", value: "professional" },
+          { label: "精简", value: "精简" },
+          { label: "专业", value: "专业" },
+          { label: "口语化", value: "口语化" },
+          { label: "营销化", value: "营销化" },
         ],
       },
       { key: "targetPlatform", label: "目标平台" },
@@ -84,18 +85,21 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
   const [fields, setFields] = useState<Record<string, string>>(() => reopenedEntry?.input ?? loadState().drafts[kind] ?? {});
   const [entry, setEntry] = useState<HistoryEntry | null>(reopenedEntry);
   const [error, setError] = useState<string | null>(null);
+  const [missingFields, setMissingFields] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     setFields(reopenedEntry?.input ?? loadState().drafts[kind] ?? {});
     setEntry(reopenedEntry);
     setError(null);
+    setMissingFields(new Set());
   }, [initialEntry, kind, reopenedEntry]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const state = loadState();
-      saveState({ ...state, drafts: { ...state.drafts, [kind]: fields } });
+      const result = saveState({ ...state, drafts: { ...state.drafts, [kind]: fields } });
+      if (!result.ok) setError(result.message);
     }, 300);
 
     return () => {
@@ -105,12 +109,31 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
     };
   }, [fields, kind]);
 
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   function updateField(key: string, value: string) {
     setFields((current) => ({ ...current, [key]: value }));
+    setMissingFields((current) => {
+      const next = new Set(current);
+      next.delete(key);
+      return next;
+    });
     setError(null);
   }
 
   function createMaster() {
+    const missing = config.fields.filter((field) => field.required && !fields[field.key]?.trim());
+    if (missing.length) {
+      setMissingFields(new Set(missing.map((field) => field.key)));
+      setError(`请填写${missing.map((field) => field.label).join("、")}`);
+      return;
+    }
+
     try {
       const now = new Date().toISOString();
       const nextEntry: HistoryEntry = {
@@ -123,10 +146,9 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
         updatedAt: now,
       };
       const result = upsertHistory(nextEntry);
-      if (!result.ok) throw new Error(result.message);
-
       setEntry(nextEntry);
-      setError(null);
+      setMissingFields(new Set());
+      setError(result.ok ? null : result.message);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "无法生成通用母版");
     }
@@ -148,12 +170,8 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
       updatedAt: now,
     };
     const result = upsertHistory(nextEntry);
-    if (!result.ok) {
-      setError(result.message);
-      return;
-    }
-
     setEntry(nextEntry);
+    setError(result.ok ? null : result.message);
   }
 
   async function copy(text: string) {
@@ -167,17 +185,23 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
         {config.fields.map((field) => {
           const id = inputId(kind, field.key);
           const value = fields[field.key] ?? "";
+          const isMissing = missingFields.has(field.key);
+          const fieldProps = {
+            "aria-describedby": isMissing ? "workflow-validation-error" : undefined,
+            "aria-invalid": isMissing || undefined,
+            required: field.required,
+          };
           return (
             <div className="field" key={field.key}>
               <label htmlFor={id}>{field.label}</label>
               {field.options ? (
-                <select id={id} onChange={(event) => updateField(field.key, event.target.value)} value={value}>
+                <select id={id} onChange={(event) => updateField(field.key, event.target.value)} value={value} {...fieldProps}>
                   {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               ) : field.type === "textarea" ? (
-                <textarea id={id} onChange={(event) => updateField(field.key, event.target.value)} value={value} />
+                <textarea id={id} onChange={(event) => updateField(field.key, event.target.value)} value={value} {...fieldProps} />
               ) : (
-                <input id={id} onChange={(event) => updateField(field.key, event.target.value)} type="text" value={value} />
+                <input id={id} onChange={(event) => updateField(field.key, event.target.value)} type="text" value={value} {...fieldProps} />
               )}
             </div>
           );
@@ -185,7 +209,7 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
       </div>
 
       <button className="primary-button" onClick={createMaster} type="button">生成通用母版</button>
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error ? <p className="form-error" id="workflow-validation-error" role="alert">{error}</p> : null}
 
       {entry?.result ? (
         <div className="workflow-results">

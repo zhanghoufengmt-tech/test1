@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { HistoryEntry } from "../domain/types";
 import { deleteHistory, loadState, restoreHistory } from "../storage/localStore";
+import StatusToast from "./StatusToast";
 
 const workflows = [
   { value: "all", label: "全部工作流" },
@@ -20,6 +21,10 @@ export default function History({ onReopen }: HistoryProps) {
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<HistoryEntry | null>(null);
   const [deletedEntry, setDeletedEntry] = useState<HistoryEntry | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const entries = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
@@ -39,6 +44,31 @@ export default function History({ onReopen }: HistoryProps) {
     return () => window.clearTimeout(timer);
   }, [deletedEntry]);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!pendingDelete) {
+      deleteTriggerRef.current?.focus();
+      return;
+    }
+
+    if (typeof dialog?.showModal === "function") dialog.showModal();
+    else dialog?.setAttribute("open", "");
+    cancelButtonRef.current?.focus();
+  }, [pendingDelete]);
+
+  useEffect(() => {
+    if (!toast) return;
+
+    const timer = window.setTimeout(() => setToast(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  function closeDeleteDialog() {
+    const dialog = dialogRef.current;
+    if (dialog?.open && typeof dialog.close === "function") dialog.close();
+    setPendingDelete(null);
+  }
+
   function confirmDelete() {
     if (!pendingDelete) return;
 
@@ -47,7 +77,7 @@ export default function History({ onReopen }: HistoryProps) {
       setHistory(loadState().history);
       setDeletedEntry(result.snapshot);
     }
-    setPendingDelete(null);
+    closeDeleteDialog();
   }
 
   function undoDelete() {
@@ -58,6 +88,14 @@ export default function History({ onReopen }: HistoryProps) {
       setHistory(loadState().history);
       setDeletedEntry(null);
     }
+  }
+
+  async function copyResult(entry: HistoryEntry) {
+    if (!entry.result) return;
+
+    const variants = Object.values(entry.result.variants);
+    await navigator.clipboard.writeText(variants[variants.length - 1] ?? entry.result.master);
+    setToast("已复制");
   }
 
   return (
@@ -78,13 +116,17 @@ export default function History({ onReopen }: HistoryProps) {
       <div className="history-list">
         {entries.map((entry) => (
           <article className="history-entry" data-testid="history-entry" key={entry.id}>
-            <div>
+            <div className="history-entry-content">
               <h2>{entry.title}</h2>
               <p>{Object.values(entry.input).join(" · ")}</p>
             </div>
             <div className="history-actions">
               <button onClick={() => onReopen(entry)} type="button">重新打开</button>
-              <button onClick={() => setPendingDelete(entry)} type="button">删除</button>
+              {entry.result ? <button onClick={() => void copyResult(entry)} type="button">复制结果</button> : null}
+              <button onClick={(event) => {
+                deleteTriggerRef.current = event.currentTarget;
+                setPendingDelete(entry);
+              }} type="button">删除</button>
             </div>
           </article>
         ))}
@@ -99,14 +141,16 @@ export default function History({ onReopen }: HistoryProps) {
       ) : null}
 
       {pendingDelete ? (
-        <dialog aria-label="确认删除" open>
+        <dialog aria-label="确认删除" ref={dialogRef}>
           <p>确定要删除这条历史记录吗？</p>
           <div className="history-actions">
-            <button onClick={() => setPendingDelete(null)} type="button">取消</button>
+            <button onClick={closeDeleteDialog} ref={cancelButtonRef} type="button">取消</button>
             <button onClick={confirmDelete} type="button">确认删除</button>
           </div>
         </dialog>
       ) : null}
+
+      <StatusToast message={toast} />
     </section>
   );
 }

@@ -71,8 +71,10 @@ export default function ImageResize({ initialEntry }: ImageResizeProps) {
       sourceImage.current = image;
       setPreviewUrl(nextUrl);
       setSourceSize({ width: image.naturalWidth, height: image.naturalHeight });
-      setWidth(String(image.naturalWidth));
-      setHeight(String(image.naturalHeight));
+      if (!reopenedSettings) {
+        setWidth(String(image.naturalWidth));
+        setHeight(String(image.naturalHeight));
+      }
       setError(null);
     };
     image.onerror = () => {
@@ -116,7 +118,7 @@ export default function ImageResize({ initialEntry }: ImageResizeProps) {
       return;
     }
 
-    if (mode === "contain") {
+    if (format === "image/jpeg" || mode === "contain") {
       const exportBackground = format === "image/jpeg" ? "white" : background;
       context.fillStyle = exportBackground === "white" ? "#ffffff" : "transparent";
       context.fillRect(0, 0, canvas.width, canvas.height);
@@ -159,7 +161,6 @@ export default function ImageResize({ initialEntry }: ImageResizeProps) {
       });
       if (!saveResult.ok) {
         setError(saveResult.message);
-        return;
       }
 
       const downloadUrl = URL.createObjectURL(blob);
@@ -168,7 +169,7 @@ export default function ImageResize({ initialEntry }: ImageResizeProps) {
       link.download = `creative-workbench-${input.targetWidth}x${input.targetHeight}.${extensions[format]}`;
       link.click();
       URL.revokeObjectURL(downloadUrl);
-      setError(null);
+      if (saveResult.ok) setError(null);
     }, format);
   }
 

@@ -2,12 +2,23 @@ import type { Platform, TextWorkflowKind } from "./types";
 
 type TemplateFields = Record<string, string | undefined>;
 
-const platformInstructions = {
-  jimeng: "请将以下通用母版改写为自然、连贯的中文创作指令，强化主体、镜头与画面效果：",
-  chatgpt: "请严格执行以下任务，保留目标、背景、约束和输出格式：",
-  midjourney:
-    "Convert the following visual brief into concise English Midjourney prompt phrases. End with suitable aspect-ratio advice:",
-} satisfies Record<Platform, string>;
+const midjourneyLabels: Record<string, string> = {
+  主题: "theme",
+  主体: "subject",
+  场景: "scene",
+  风格: "style",
+  构图: "composition",
+  光线: "lighting",
+  画幅: "aspect ratio",
+  补充要求: "details",
+  发布平台: "platform",
+  目标时长: "duration",
+  目标受众: "audience",
+  内容风格: "content style",
+  原文: "source copy",
+  改写方式: "rewrite mode",
+  目标平台: "target platform",
+};
 
 function required(fields: TemplateFields, key: string, label: string, verb = "请填写") {
   const value = fields[key]?.trim();
@@ -74,16 +85,44 @@ export function buildUniversalMaster(kind: TextWorkflowKind, fields: TemplateFie
 export function convertForPlatform(
   master: string,
   platform: Platform,
-  kind: TextWorkflowKind,
+  _kind: TextWorkflowKind,
 ) {
-  if (platform === "midjourney" && kind !== "image-prompt") {
+  const sections = Object.fromEntries(
+    master.split("\n").flatMap((line) => {
+      const [label, ...value] = line.split("：");
+      return value.length ? [[label, value.join("：")]] : [];
+    }),
+  );
+
+  if (platform === "jimeng") {
     return [
-      `Midjourney 不适合执行完整的${kind === "video-script" ? "视频脚本" : "文案改写"}任务。`,
-      "以下内容仅作为 visual reference prompt，用于生成相关视觉参考：",
-      "Convert this brief into concise English visual prompt phrases and include aspect-ratio advice:",
+      "创作指令",
+      `主体：${sections.主体 ?? ""}`,
+      `场景与镜头：${[sections.场景, sections.构图].filter(Boolean).join("，")}`,
+      `画面效果：${[sections.风格, sections.光线].filter(Boolean).join("，")}`,
       master,
-    ].join("\n\n");
+    ].filter(Boolean).join("\n");
   }
 
-  return [platformInstructions[platform], "以下是待处理的平台提示词完整通用母版：", master].join("\n\n");
+  if (platform === "chatgpt") {
+    return [
+      "任务背景",
+      master,
+      "目标",
+      "基于以上信息生成一致、可直接使用的内容。",
+      "约束",
+      "保留所有给定事实、风格和补充要求。",
+      "输出格式",
+      "按任务所需的清晰结构输出。",
+    ].join("\n");
+  }
+
+  const promptParts = master.split("\n").flatMap((line) => {
+    const [label, ...value] = line.split("：");
+    if (!value.length) return [];
+    const content = value.join("：");
+    return [`${midjourneyLabels[label] ?? "details"}: ${content}`];
+  });
+  const aspectRatio = sections.画幅 ?? "1:1";
+  return [...promptParts, `--ar ${aspectRatio}`, "--stylize 100"].join(", ");
 }

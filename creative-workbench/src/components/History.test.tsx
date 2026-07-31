@@ -103,4 +103,42 @@ describe("History", () => {
     act(() => vi.advanceTimersByTime(5000));
     expect(screen.queryByRole("button", { name: "撤销" })).not.toBeInTheDocument();
   });
+
+  it("opens deletion in a modal dialog and restores focus to its trigger", async () => {
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.setAttribute("open", ""); });
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: showModal });
+    const user = userEvent.setup();
+    renderHistory();
+    const deleteButton = screen.getAllByRole("button", { name: "删除" })[0];
+    deleteButton.focus();
+
+    await user.click(deleteButton);
+
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "取消" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "取消" }));
+    expect(deleteButton).toHaveFocus();
+  });
+
+  it("copies the latest text variant directly from history and shows temporary feedback", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    saveState({
+      version: 1,
+      history: [{ ...imagePrompt, result: { master: "Master", variants: { jimeng: "JiMeng", chatgpt: "Latest ChatGPT" } } }],
+      drafts: {},
+    });
+    render(<History onReopen={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "复制结果" }));
+
+    expect(writeText).toHaveBeenCalledWith("Latest ChatGPT");
+    expect(screen.getByRole("status")).toHaveTextContent("已复制");
+  });
+
+  it("marks long history content as a wrapping-safe content region", () => {
+    renderHistory();
+
+    expect(screen.getAllByTestId("history-entry")[0].querySelector(".history-entry-content")).toBeInTheDocument();
+  });
 });

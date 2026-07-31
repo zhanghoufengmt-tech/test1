@@ -2,6 +2,7 @@ import { useState } from "react";
 import ImageResize from "./components/ImageResize";
 import History from "./components/History";
 import Shell, { type View } from "./components/Shell";
+import Settings from "./components/Settings";
 import TextWorkflow from "./components/TextWorkflow";
 import type { HistoryEntry } from "./domain/types";
 
@@ -28,6 +29,7 @@ export default function App() {
       {isTextWorkflow(activeView) ? <TextWorkflow initialEntry={reopenedEntry ?? undefined} kind={activeView} /> : null}
       {activeView === "image-resize" ? <ImageResize initialEntry={reopenedEntry ?? undefined} /> : null}
       {activeView === "history" ? <History onReopen={reopen} /> : null}
+      {activeView === "settings" ? <Settings /> : null}
     </Shell>
   );
 }

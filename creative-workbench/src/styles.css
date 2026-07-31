@@ -74,6 +74,11 @@ main h1 {
   margin: 0;
 }
 
+.workflow-description {
+  color: #71695f;
+  margin: 0.5rem 0 0;
+}
+
 .text-workflow {
   display: grid;
   gap: 1.25rem;
@@ -240,6 +245,14 @@ main h1 {
   padding: 1rem;
 }
 
+.history-entry > * {
+  min-width: 0;
+}
+
+.history-entry-content {
+  overflow-wrap: anywhere;
+}
+
 .history-entry h2,
 .history-entry p {
   margin: 0;
@@ -276,6 +289,18 @@ main h1 {
 
 .history-undo button {
   margin-left: 0.5rem;
+}
+
+.settings,
+.settings-confirmation {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  max-width: 620px;
+}
+
+.settings p {
+  margin: 0;
 }
 
 dialog {
