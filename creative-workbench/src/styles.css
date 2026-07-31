@@ -1,0 +1,339 @@
+:root {
+  color: #332d27;
+  background: #efe9df;
+  font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1f4f6d;
+  outline-offset: 2px;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 2rem 1rem;
+}
+
+.brand {
+  margin: 0 0 2rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+nav {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.nav-button {
+  width: 100%;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+
+.nav-button[aria-current="page"] {
+  background: #b94725;
+  color: #fffdf8;
+}
+
+main {
+  margin: 1rem;
+  border-radius: 1rem;
+  background: #fffdf8;
+  padding: 2rem;
+}
+
+main h1 {
+  margin: 0;
+}
+
+.workflow-description {
+  color: #71695f;
+  margin: 0.5rem 0 0;
+}
+
+.text-workflow {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.image-resize {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.input-hint {
+  color: #71695f;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.image-preview {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  max-height: 360px;
+  max-width: 100%;
+}
+
+.resize-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.resize-presets button {
+  background: #fffdf8;
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+}
+
+.resize-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.workflow-fields {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.field input,
+.field select,
+.field textarea,
+.result-card textarea {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.65rem;
+}
+
+.field textarea,
+.result-card textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.primary-button,
+.platform-actions button,
+.result-card button {
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0.65rem 1rem;
+}
+
+.primary-button {
+  background: #b94725;
+  color: #fffdf8;
+  justify-self: start;
+}
+
+.form-error {
+  color: #ad2d18;
+  margin: 0;
+}
+
+.workflow-results {
+  display: grid;
+  gap: 1rem;
+}
+
+.result-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.result-card h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.platform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.status-toast {
+  background: #3f6b4a;
+  border-radius: 0.5rem;
+  color: #fff;
+  margin: 0;
+  padding: 0.65rem 1rem;
+  width: fit-content;
+}
+
+.history {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  max-width: 860px;
+}
+
+.history-filters,
+.history-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.history-filters {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.history-filters label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.history-filters input,
+.history-filters select {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.65rem;
+}
+
+.history-entry {
+  align-items: center;
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.history-entry > * {
+  min-width: 0;
+}
+
+.history-entry-content {
+  overflow-wrap: anywhere;
+}
+
+.history-entry h2,
+.history-entry p {
+  margin: 0;
+}
+
+.history-entry p {
+  color: #71695f;
+  margin-top: 0.35rem;
+}
+
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.history-actions button,
+.history-undo button {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.5rem;
+  background: #fffdf8;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.75rem;
+}
+
+.history-undo {
+  background: #3f6b4a;
+  border-radius: 0.5rem;
+  color: #fff;
+  margin: 0;
+  padding: 0.65rem 1rem;
+}
+
+.history-undo button {
+  margin-left: 0.5rem;
+}
+
+.settings,
+.settings-confirmation {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  max-width: 620px;
+}
+
+.settings p {
+  margin: 0;
+}
+
+dialog {
+  border: 1px solid #c9c1b8;
+  border-radius: 0.75rem;
+  color: inherit;
+  max-width: 360px;
+}
+
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+  }
+
+  .sidebar {
+    padding: 1rem;
+  }
+
+  .brand {
+    margin-bottom: 1rem;
+  }
+
+  nav {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .nav-button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  main {
+    margin-top: 0;
+  }
+}
