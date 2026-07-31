@@ -68,7 +68,11 @@ function isTextResult(value: unknown): value is TextResult {
     !Array.isArray(result.variants) &&
     Object.entries(result.variants).every(
       ([platform, content]) => isPlatform(platform) && typeof content === "string",
-    )
+    ) &&
+    (result.latestPlatform === undefined || (
+      isPlatform(result.latestPlatform) &&
+      typeof result.variants[result.latestPlatform] === "string"
+    ))
   );
 }
 
@@ -115,7 +119,15 @@ function removeUnsafeStrings(record: Record<string, string>) {
 
 function sanitizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
   const result = entry.result && !isUnsafeImageReference(entry.result.master)
-    ? { master: entry.result.master, variants: removeUnsafeStrings(entry.result.variants) }
+    ? (() => {
+      const variants = removeUnsafeStrings(entry.result.variants);
+      const latestPlatform = entry.result.latestPlatform;
+      return {
+        master: entry.result.master,
+        variants,
+        ...(latestPlatform && variants[latestPlatform] ? { latestPlatform } : {}),
+      };
+    })()
     : undefined;
 
   return {

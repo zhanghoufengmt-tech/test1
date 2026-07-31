@@ -166,6 +166,7 @@ export default function TextWorkflow({ initialEntry, kind }: TextWorkflowProps) 
           ...entry.result.variants,
           [platform]: convertForPlatform(entry.result.master, platform, kind),
         },
+        latestPlatform: platform,
       },
       updatedAt: now,
     };

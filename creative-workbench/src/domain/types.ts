@@ -20,6 +20,7 @@ export interface ResizePlan {
 export interface TextResult {
   master: string;
   variants: Partial<Record<Platform, string>>;
+  latestPlatform?: Platform;
 }
 
 export interface HistoryEntry {

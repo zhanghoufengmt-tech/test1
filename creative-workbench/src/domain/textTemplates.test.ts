@@ -68,7 +68,7 @@ it.each(["jimeng", "chatgpt"] as const)(
     const result = convertForPlatform("主题：周末咖啡店探店", platform, "video-script");
 
     expect(result).toContain("周末咖啡店探店");
-    expect(result).toContain(platform === "jimeng" ? "创作指令" : "任务背景");
+    expect(result).toContain(platform === "jimeng" ? "短视频脚本指令" : "任务背景");
   },
 );
 
@@ -78,7 +78,7 @@ it.each(["jimeng", "chatgpt"] as const)(
     const result = convertForPlatform("原文：咖啡豆香气浓郁", platform, "copy-rewrite");
 
     expect(result).toContain("咖啡豆香气浓郁");
-    expect(result).toContain(platform === "jimeng" ? "创作指令" : "任务背景");
+    expect(result).toContain(platform === "jimeng" ? "文案改写指令" : "任务背景");
   },
 );
 

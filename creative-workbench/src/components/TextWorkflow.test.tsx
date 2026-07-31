@@ -181,4 +181,18 @@ describe("TextWorkflow", () => {
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+
+  it("records the most recently regenerated platform even when it was converted before", async () => {
+    const user = userEvent.setup();
+    render(<TextWorkflow kind="image-prompt" />);
+    await user.type(screen.getByLabelText("主体"), "咖啡杯");
+    await user.type(screen.getByLabelText("场景"), "窗边桌面");
+    await user.click(screen.getByRole("button", { name: "生成通用母版" }));
+
+    await user.click(screen.getByRole("button", { name: "转换为即梦 / 豆包" }));
+    await user.click(screen.getByRole("button", { name: "转换为ChatGPT" }));
+    await user.click(screen.getByRole("button", { name: "转换为即梦 / 豆包" }));
+
+    expect(loadState().history[0].result?.latestPlatform).toBe("jimeng");
+  });
 });

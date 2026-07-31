@@ -136,6 +136,46 @@ describe("History", () => {
     expect(screen.getByRole("status")).toHaveTextContent("已复制");
   });
 
+  it("uses the explicitly latest regenerated platform when copying a history entry", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    saveState({
+      version: 1,
+      history: [{
+        ...imagePrompt,
+        result: {
+          master: "Master",
+          variants: { jimeng: "Newest JiMeng", chatgpt: "Older ChatGPT" },
+          latestPlatform: "jimeng",
+        },
+      }],
+      drafts: {},
+    });
+    render(<History onReopen={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: "复制结果" }));
+
+    expect(writeText).toHaveBeenCalledWith("Newest JiMeng");
+  });
+
+  it("dismisses the native dialog on Escape and allows deleting the same entry again", async () => {
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.setAttribute("open", ""); });
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: showModal });
+    const user = userEvent.setup();
+    renderHistory();
+    const deleteButton = screen.getAllByRole("button", { name: "删除" })[0];
+    deleteButton.focus();
+
+    await user.click(deleteButton);
+    fireEvent(screen.getByRole("dialog", { name: "确认删除" }), new Event("cancel", { cancelable: true }));
+
+    expect(screen.queryByRole("dialog", { name: "确认删除" })).not.toBeInTheDocument();
+    expect(deleteButton).toHaveFocus();
+
+    await user.click(deleteButton);
+    expect(showModal).toHaveBeenCalledTimes(2);
+  });
+
   it("marks long history content as a wrapping-safe content region", () => {
     renderHistory();
 

@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { loadState, saveState } from "../storage/localStore";
 import StatusToast from "./StatusToast";
 
 export default function Settings() {
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!message) return;
+
+    const timer = window.setTimeout(() => setMessage(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   function clearHistory() {
     const result = saveState({ ...loadState(), history: [] });

@@ -46,6 +46,23 @@ describe("localStore", () => {
     expect(loadState()).toEqual(state);
   });
 
+  it("accepts legacy text results without latestPlatform and validates a recorded latest platform", () => {
+    const legacy = {
+      ...entry("legacy", "2026-07-30T01:00:00.000Z"),
+      result: { master: "Master", variants: { chatgpt: "ChatGPT" } },
+    };
+    localStorage.setItem(storageKey, JSON.stringify({ version: 1, history: [legacy], drafts: {} }));
+
+    expect(loadState().history).toEqual([legacy]);
+
+    localStorage.setItem(storageKey, JSON.stringify({
+      version: 1,
+      history: [{ ...legacy, result: { ...legacy.result, latestPlatform: "jimeng" } }],
+      drafts: {},
+    }));
+    expect(loadState()).toEqual(emptyState());
+  });
+
   it("removes image payload references before saving and when loading", () => {
     const unsafe = {
       ...entry("unsafe", "2026-07-30T01:00:00.000Z"),

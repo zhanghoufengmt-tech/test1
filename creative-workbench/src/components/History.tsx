@@ -94,7 +94,10 @@ export default function History({ onReopen }: HistoryProps) {
     if (!entry.result) return;
 
     const variants = Object.values(entry.result.variants);
-    await navigator.clipboard.writeText(variants[variants.length - 1] ?? entry.result.master);
+    const latest = entry.result.latestPlatform
+      ? entry.result.variants[entry.result.latestPlatform]
+      : undefined;
+    await navigator.clipboard.writeText(latest ?? variants[variants.length - 1] ?? entry.result.master);
     setToast("已复制");
   }
 
@@ -141,7 +144,15 @@ export default function History({ onReopen }: HistoryProps) {
       ) : null}
 
       {pendingDelete ? (
-        <dialog aria-label="确认删除" ref={dialogRef}>
+        <dialog
+          aria-label="确认删除"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeDeleteDialog();
+          }}
+          onClose={() => setPendingDelete(null)}
+          ref={dialogRef}
+        >
           <p>确定要删除这条历史记录吗？</p>
           <div className="history-actions">
             <button onClick={closeDeleteDialog} ref={cancelButtonRef} type="button">取消</button>
